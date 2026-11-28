@@ -649,6 +649,9 @@ document.addEventListener('DOMContentLoaded',()=>{
         </select></div>
       </div>
     </div>
+    <div class="split-setting-row">
+      <label class="split-toggle" for="kickSplit"><input id="kickSplit" type="checkbox"><span>Split WS (WS 1–5 dan WS 6–10 berjalan bersamaan)</span></label>
+    </div>
     <div class="kick-mode-layout kick-layout-option-b">
       <div class="kick-mode-stack kick-settings-stack">
         <div class="field kick-save-field"><label for="saveLoadSet">SaveLoad</label><div class="kick-save-input-row"><input id="saveLoadSet" value="kickset1" placeholder="Nama file set" autocomplete="off"><select id="saveLoadSetFormat" aria-label="Format file Save Set"><option value="json" selected>JSON</option><option value="txt">TXT</option></select><button id="saveSet" class="primary" type="button"><span class="kick-btn-icon" aria-hidden="true">▣</span><span>SAVE SET</span></button><button id="loadSet" type="button"><span class="kick-btn-icon kick-folder-icon" aria-hidden="true">📂</span><span>LOAD SET</span></button></div>
@@ -1043,7 +1046,7 @@ async function syncBackendAutoConfig(force=false){
   autoConfigSyncBusy=true;
   try{
     const targets=getTargetNames();
-    const cfg={room:getRoom(),targets,countdownMs:COUNTDOWN_DEFAULT,timerKickall:Math.max(0,Number(document.getElementById('timerKickall')?.value)||0),loop:Math.min(200,Math.max(1,Number(document.getElementById('loopKick')?.value)||1)),socketApplyEvery:Math.min(10,Math.max(1,Number(document.getElementById('delaySocketApplyEvery')?.value)||1)),targetApplyEvery:Math.min(10,Math.max(1,Number(document.getElementById('delayTargetApplyEvery')?.value)||1)),delaySocket:Math.max(0,Number(document.getElementById('delaySocket')?.value)||0),delayTarget:Math.max(0,Number(document.getElementById('delayTarget')?.value)||0),targetOrder:document.getElementById('targetOrder')?.value||'ascending',kickLimitPerWs:Math.min(200,Math.max(1,Number(document.getElementById('kickLimitPerWs')?.value)||150))};
+    const cfg={room:getRoom(),targets,countdownMs:COUNTDOWN_DEFAULT,timerKickall:Math.max(0,Number(document.getElementById('timerKickall')?.value)||0),loop:Math.min(200,Math.max(1,Number(document.getElementById('loopKick')?.value)||1)),socketApplyEvery:Math.min(10,Math.max(1,Number(document.getElementById('delaySocketApplyEvery')?.value)||1)),targetApplyEvery:Math.min(10,Math.max(1,Number(document.getElementById('delayTargetApplyEvery')?.value)||1)),delaySocket:Math.max(0,Number(document.getElementById('delaySocket')?.value)||0),delayTarget:Math.max(0,Number(document.getElementById('delayTarget')?.value)||0),targetOrder:document.getElementById('targetOrder')?.value||'ascending',split:!!document.getElementById('kickSplit')?.checked,kickLimitPerWs:Math.min(200,Math.max(1,Number(document.getElementById('kickLimitPerWs')?.value)||150))};
     const payload=JSON.stringify(cfg);
     const now=Date.now();
     // Skip unchanged config posts during the 500ms watcher. A periodic refresh
@@ -1521,8 +1524,8 @@ async function kickAll(){
   const loop=Math.min(200,Math.max(1,Number(document.getElementById('loopKick').value)||1));
   const socketApplyEvery=Math.min(10,Math.max(1,Number(document.getElementById('delaySocketApplyEvery').value)||1));
   const targetApplyEvery=Math.min(10,Math.max(1,Number(document.getElementById('delayTargetApplyEvery').value)||1));
-  const cfg={room,targets,loop,socketApplyEvery,targetApplyEvery,delaySocket:Math.max(0,Number(document.getElementById('delaySocket').value)||0),delayTarget:Math.max(0,Number(document.getElementById('delayTarget').value)||0),targetOrder:document.getElementById('targetOrder').value||'ascending',kickLimitPerWs:Math.min(200,Math.max(1,Number(document.getElementById('kickLimitPerWs').value)||150)),};
-  log(0,`KICKALL mulai: ${targets.length} target | Delay Socket setiap ${socketApplyEvery} socket | Delay Target setiap ${targetApplyEvery} target | Loop=${cfg.loop} | delaySocket=${cfg.delaySocket}ms | delayTarget=${cfg.delayTarget}ms | limit=${cfg.kickLimitPerWs}/500ms/WS`);
+  const cfg={room,targets,loop,socketApplyEvery,targetApplyEvery,delaySocket:Math.max(0,Number(document.getElementById('delaySocket').value)||0),delayTarget:Math.max(0,Number(document.getElementById('delayTarget').value)||0),targetOrder:document.getElementById('targetOrder').value||'ascending',split:!!document.getElementById('kickSplit').checked,kickLimitPerWs:Math.min(200,Math.max(1,Number(document.getElementById('kickLimitPerWs').value)||150)),};
+  log(0,`KICKALL mulai: ${targets.length} target | Split=${cfg.split?'ON (WS1-5 + WS6-10 bersamaan)':'OFF'} | Delay Socket setiap ${socketApplyEvery} socket | Delay Target setiap ${targetApplyEvery} target | Loop=${cfg.loop} | delaySocket=${cfg.delaySocket}ms | delayTarget=${cfg.delayTarget}ms | limit=${cfg.kickLimitPerWs}/500ms/WS`);
   await syncBackendAutoConfig(true);
   const resetGeneration=troopResetGeneration;
   // Set the UI state before awaiting the HTTP response. A very short job can
@@ -1948,6 +1951,7 @@ function collectKickSet(){
     targetApplyEvery:Math.min(10,Math.max(1,Number(document.getElementById("delayTargetApplyEvery").value)||1)),
     delayTarget:Number(document.getElementById("delayTarget").value)||0,
     targetOrder:document.getElementById("targetOrder").value||"ascending",
+    split:!!document.getElementById("kickSplit").checked,
     kickLimitPerWs:Number(document.getElementById("kickLimitPerWs").value)||150,
     loopKick:Number(document.getElementById("loopKick").value)||1,
     
@@ -1960,6 +1964,7 @@ function applyKickSet(cfg){
   document.getElementById("delayTargetApplyEvery").value=String(Math.min(10,Math.max(1,Number(cfg.targetApplyEvery??1)||1)));
   document.getElementById("delayTarget").value=String(cfg.delayTarget??20);
   document.getElementById("targetOrder").value=["ascending","descending","random"].includes(cfg.targetOrder)?cfg.targetOrder:"ascending";
+  document.getElementById("kickSplit").checked=!!cfg.split;
   document.getElementById("kickLimitPerWs").value=String(Math.min(200,Math.max(1,Number(cfg.kickLimitPerWs??150)||150)));
   document.getElementById("loopKick").value=String(cfg.loopKick??65);
   
@@ -2344,6 +2349,8 @@ setInterval(syncBackendAutoConfig,500);
 .duel-settings-row .loop-target-pair select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
 @media(max-width:600px){.duel-settings-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}.duel-settings-row .loop-target-pair{grid-column:1 / -1}}
 @media(max-width:390px){.duel-settings-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}.duel-settings-row .loop-target-pair{grid-column:1 / -1}}
+
+.split-setting-row{display:flex;align-items:center;margin:8px 0 10px;padding:9px 11px;border:1px solid var(--ui-border,rgba(100,140,190,.3));border-radius:10px;background:var(--ui-card,rgba(20,35,60,.35))}.split-toggle{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:750;cursor:pointer}.split-toggle input{width:18px;height:18px;min-height:18px;margin:0;accent-color:#2687e8}
 </style>
 </body>
 </html>
