@@ -1,8 +1,12 @@
-# Split WS mode
+# Split WS mode with Split Timer
 
-- Split OFF: uses the original single WS list and original Socket Apply / Delay Socket behavior.
-- Split ON: partitions the active ordered WS list into group A (first 5 slots) and group B (remaining active slots, normally WS6-WS10).
-- Both groups' dispatch schedulers start concurrently for each target; group B does not wait for group A to finish.
-- Socket Apply and Delay Socket are applied independently inside each group.
-- Target Apply and Delay Target remain global to target scheduling.
-- The Split setting is included in backend auto-kick configuration and Save/Load Kick Set.
+- Split OFF: keeps the original single-group KickAll behavior.
+- Split ON: partitions active ordered WS into Group 1 (first 5) and Group 2 (remaining WS, normally WS6–WS10).
+- Group 1 completes all configured target passes and drains its accepted writes first.
+- After Group 1 completes, the backend starts the configurable Split Timer countdown.
+- Group 2 starts the same configured target passes only when the countdown reaches zero.
+- Split Timer is configured in milliseconds (`splitTimerMs`), from 0 to 600000 ms. A value of 0 starts Group 2 immediately after Group 1.
+- The existing Reset Timer button also restarts an active Split Timer countdown from its configured duration.
+- Socket Apply / Delay Socket and Target Apply / Delay Target remain applied within each group.
+- The Split Timer is backend-managed, so it does not depend on a browser tab timer to release Group 2.
+- Split Timer setting is included in backend auto-kick config and Save/Load Kick Set.
